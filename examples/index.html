@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>HRnet SelectMenu Example</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .example { margin: 20px 0; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .example h3 { margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+        
+        // Composant SelectMenu (copié du package)
+        function SelectMenu({ id, name, placeholder = 'Select...', options = [], value: controlledValue, onChange, required, defaultValue }) {
+          const [open, setOpen] = useState(false);
+          const [value, setValue] = useState(controlledValue ?? defaultValue ?? '');
+          const [highlight, setHighlight] = useState(-1);
+          const rootRef = React.useRef(null);
+
+          React.useEffect(() => {
+            if (controlledValue !== undefined) setValue(controlledValue);
+          }, [controlledValue]);
+
+          React.useEffect(() => {
+            function onClickOutside(e) {
+              if (rootRef.current && !rootRef.current.contains(e.target)) {
+                setOpen(false);
+                setHighlight(-1);
+              }
+            }
+            window.addEventListener('mousedown', onClickOutside);
+            return () => window.removeEventListener('mousedown', onClickOutside);
+          }, []);
+
+          function toggle() {
+            setOpen((v) => !v);
+          }
+
+          function selectOption(opt) {
+            setValue(opt.value);
+            setOpen(false);
+            setHighlight(-1);
+            if (onChange) onChange({ target: { value: opt.value, name } });
+          }
+
+          function handleKeyDown(e) {
+            if (!open && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault(); setOpen(true); return;
+            }
+            if (!open) return;
+            if (e.key === 'ArrowDown') {
+              e.preventDefault(); setHighlight((h) => Math.min(h + 1, options.length - 1));
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault(); setHighlight((h) => Math.max(h - 1, 0));
+            } else if (e.key === 'Enter') {
+              e.preventDefault(); if (highlight >= 0) selectOption(options[highlight]);
+            } else if (e.key === 'Escape') {
+              setOpen(false); setHighlight(-1);
+            }
+          }
+
+          return React.createElement('div', { className: 'select-menu', ref: rootRef },
+            React.createElement('input', { type: 'hidden', name, value }),
+            React.createElement('button', {
+              type: 'button',
+              'aria-haspopup': 'listbox',
+              'aria-expanded': open,
+              className: `select-trigger ${open ? 'open' : ''}`,
+              onClick: toggle,
+              onKeyDown: handleKeyDown,
+              id
+            },
+              React.createElement('span', { className: 'select-value' }, 
+                (options.find(o => o.value === value) || {}).label || placeholder
+              ),
+              React.createElement('span', { className: 'select-caret' }, '▾')
+            ),
+            open && React.createElement('ul', { role: 'listbox', className: 'select-panel', tabIndex: -1 },
+              options.map((opt, idx) => {
+                const isSelected = opt.value === value;
+                const isHighlighted = idx === highlight;
+                return React.createElement('li', {
+                  key: opt.value,
+                  role: 'option',
+                  'aria-selected': isSelected,
+                  className: `select-option ${isSelected ? 'selected' : ''} ${isHighlighted ? 'highlight' : ''}`,
+                  onClick: () => selectOption(opt),
+                  onMouseEnter: () => setHighlight(idx)
+                }, opt.label);
+              })
+            )
+          );
+        }
+
+        // Exemple d'utilisation
+        function App() {
+          const [selectedDepartment, setSelectedDepartment] = useState('');
+          const [selectedState, setSelectedState] = useState('');
+
+          const departments = [
+            { value: 'sales', label: 'Sales' },
+            { value: 'marketing', label: 'Marketing' },
+            { value: 'engineering', label: 'Engineering' },
+            { value: 'human-resources', label: 'Human Resources' }
+          ];
+
+          const states = [
+            { value: 'AL', label: 'Alabama' },
+            { value: 'CA', label: 'California' },
+            { value: 'NY', label: 'New York' },
+            { value: 'TX', label: 'Texas' }
+          ];
+
+          return React.createElement('div', null,
+            React.createElement('h1', null, 'HRnet SelectMenu Examples'),
+            
+            React.createElement('div', { className: 'example' },
+              React.createElement('h3', null, 'Department Selection'),
+              React.createElement('p', null, 'Selected: ', selectedDepartment || 'None'),
+              React.createElement(SelectMenu, {
+                id: 'department',
+                name: 'department',
+                placeholder: 'Select a department...',
+                options: departments,
+                value: selectedDepartment,
+                onChange: (e) => setSelectedDepartment(e.target.value)
+              })
+            ),
+
+            React.createElement('div', { className: 'example' },
+              React.createElement('h3', null, 'State Selection'),
+              React.createElement('p', null, 'Selected: ', selectedState || 'None'),
+              React.createElement(SelectMenu, {
+                id: 'state',
+                name: 'state',
+                placeholder: 'Select a state...',
+                options: states,
+                value: selectedState,
+                onChange: (e) => setSelectedState(e.target.value)
+              })
+            )
+          );
+        }
+
+        ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    </script>
+    
+    <!-- Inclure les styles CSS -->
+    <style>
+        .select-menu {
+            position: relative;
+        }
+        .select-trigger {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0.6rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid #e6e9ee;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .select-trigger:focus {
+            outline: none;
+            box-shadow: 0 6px 18px rgba(11,95,255,0.06);
+            border-color: #0b5fff;
+        }
+        .select-trigger .select-caret {
+            margin-left: 8px;
+            color: #6b7280;
+        }
+        .select-panel {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: calc(100% + 8px);
+            background: #fff;
+            border: 1px solid #e6e9ee;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(20,24,30,0.08);
+            z-index: 60;
+            max-height: 260px;
+            overflow: auto;
+            padding: 6px 6px;
+        }
+        .select-option {
+            padding: 0.55rem 0.75rem;
+            border-radius: 8px;
+            list-style: none;
+            cursor: pointer;
+            color: #111827;
+        }
+        .select-option:hover,
+        .select-option.highlight {
+            background: rgba(11,95,255,0.06);
+            color: #0b5fff;
+        }
+        .select-option.selected {
+            background: rgba(11,95,255,0.12);
+            color: #0b5fff;
+            font-weight: 600;
+        }
+    </style>
+</body>
+</html>
